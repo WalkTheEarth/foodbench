@@ -7,6 +7,7 @@ import json
 from importlib import import_module
 from pathlib import Path
 
+from .adapters import AnthropicAdapter, OpenAIAdapter
 from .harness import MockAdapter, ModelAdapter, run_benchmark
 from .loader import DEFAULT_DATA_DIR, load_items
 from .scoring import PILLAR_WEIGHTS
@@ -15,9 +16,20 @@ from .scoring import PILLAR_WEIGHTS
 def load_adapter(spec: str) -> ModelAdapter:
     if spec == "mock":
         return MockAdapter()
+    if spec.startswith("openai:"):
+        model = spec.split(":", 1)[1].strip()
+        if not model:
+            raise ValueError("use --model openai:<model>")
+        return OpenAIAdapter(model)
+    if spec.startswith("anthropic:"):
+        model = spec.split(":", 1)[1].strip()
+        if not model:
+            raise ValueError("use --model anthropic:<model>")
+        return AnthropicAdapter(model)
     if ":" not in spec:
         raise ValueError(
-            f"unknown model {spec!r}; use 'mock' or 'module:factory'"
+            f"unknown model {spec!r}; use 'mock', openai:<model>, "
+            "anthropic:<model>, or module:factory"
         )
     module_name, attr = spec.split(":", 1)
     target = getattr(import_module(module_name), attr)
@@ -59,13 +71,20 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument(
         "--model",
         default="mock",
-        help="'mock' or 'module:factory' returning a ModelAdapter",
+        help="'mock', openai:<model>, anthropic:<model>, or module:factory",
     )
     run.add_argument(
         "--pillar",
         action="append",
         choices=sorted(PILLAR_WEIGHTS),
         help="repeatable; default is all pillars",
+    )
+    run.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        metavar="N",
+        help="run only the first N selected items (useful for a cheap smoke test)",
     )
     run.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     run.add_argument("--output", type=Path, default=Path("results.json"))
@@ -85,7 +104,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         items = load_items(args.data_dir, pillars=args.pillar)
-        results = run_benchmark(items, load_adapter(args.model), model=args.model)
+        if args.limit is not None:
+            if args.limit < 1:
+                raise ValueError("--limit must be at least 1")
+            items = items[: args.limit]
+        try:
+            adapter = load_adapter(args.model)
+        except Exception as exc:  # missing extra, missing key, bad module, ...
+            parser.error(f"could not initialize model {args.model!r}: {exc}")
+        results = run_benchmark(items, adapter, model=args.model)
         args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         _print_summary(results)
         print(f"\nresults written to {args.output}")
