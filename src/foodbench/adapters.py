@@ -60,7 +60,7 @@ class OpenAIAdapter(ModelAdapter):
                 ) from exc
             if not api_key and not os.getenv("OPENAI_API_KEY"):
                 raise RuntimeError(
-                    "Set OPENAI_API_KEY (or pass api_key) before using --model openai:..."
+                    "Set OPENAI_API_KEY (or pass api_key) before using the OpenAI adapter"
                 )
             kwargs = {}
             if api_key:
@@ -98,9 +98,12 @@ class AnthropicAdapter(ModelAdapter):
         *,
         client: Any | None = None,
         api_key: str | None = None,
+        auth_token: str | None = None,
         base_url: str | None = None,
         max_tokens: int = 16000,
     ):
+        if api_key and auth_token:
+            raise ValueError("pass api_key or auth_token, not both")
         self.model = model
         self.max_tokens = max_tokens
         if client is None:
@@ -114,6 +117,8 @@ class AnthropicAdapter(ModelAdapter):
             kwargs = {}
             if api_key:
                 kwargs["api_key"] = api_key
+            if auth_token:
+                kwargs["auth_token"] = auth_token
             if base_url:
                 kwargs["base_url"] = base_url
             client = Anthropic(**kwargs)

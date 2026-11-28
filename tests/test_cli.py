@@ -42,3 +42,92 @@ def test_limit_must_be_positive(tmp_path):
                 str(tmp_path / "results.json"),
             ]
         )
+
+
+def test_style_flags_select_openai_wire_format(monkeypatch, tmp_path):
+    import foodbench.cli as cli
+    from foodbench.harness import ModelAdapter
+
+    captured = {}
+
+    class FakeAdapter(ModelAdapter):
+        def __init__(self, model, **kwargs):
+            captured.update(model=model, **kwargs)
+
+        def generate(self, prompt: str) -> str:
+            return '{"answer": "A"}'
+
+    monkeypatch.setattr(cli, "OpenAIAdapter", FakeAdapter)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "secret")
+    output = tmp_path / "results.json"
+    code = cli.main(
+        [
+            "run",
+            "--api-style",
+            "openai",
+            "--model",
+            "deepseek-flash",
+            "--base-url",
+            "https://api.deepseek.com",
+            "--api-key-env",
+            "DEEPSEEK_API_KEY",
+            "--pillar",
+            "safety",
+            "--limit",
+            "1",
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 0
+    assert captured == {
+        "model": "deepseek-flash",
+        "base_url": "https://api.deepseek.com",
+        "api_key": "secret",
+    }
+    assert json.loads(output.read_text(encoding="utf-8"))["n_items"] == 1
+
+
+def test_style_flags_select_anthropic_wire_format(monkeypatch, tmp_path):
+    import foodbench.cli as cli
+    from foodbench.harness import ModelAdapter
+
+    captured = {}
+
+    class FakeAdapter(ModelAdapter):
+        def __init__(self, model, **kwargs):
+            captured.update(model=model, **kwargs)
+
+        def generate(self, prompt: str) -> str:
+            return '{"answer": "A"}'
+
+    monkeypatch.setattr(cli, "AnthropicAdapter", FakeAdapter)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "secret")
+    output = tmp_path / "results.json"
+    code = cli.main(
+        [
+            "run",
+            "--api-style",
+            "anthropic",
+            "--model",
+            "deepseek-flash",
+            "--base-url",
+            "https://api.deepseek.com/anthropic",
+            "--auth-token-env",
+            "DEEPSEEK_API_KEY",
+            "--pillar",
+            "safety",
+            "--limit",
+            "1",
+            "--output",
+            str(output),
+        ]
+    )
+    assert code == 0
+    assert captured == {
+        "model": "deepseek-flash",
+        "base_url": "https://api.deepseek.com/anthropic",
+        "api_key": None,
+        "auth_token": "secret",
+    }
+    assert json.loads(output.read_text(encoding="utf-8"))["n_items"] == 1

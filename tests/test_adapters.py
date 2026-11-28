@@ -110,3 +110,58 @@ def test_bare_provider_names_are_rejected_before_importing_sdk():
         load_adapter("openai:")
     with pytest.raises(ValueError, match="anthropic:<model>"):
         load_adapter("anthropic:")
+
+
+def test_openai_adapter_passes_custom_endpoint_and_key(monkeypatch):
+    import sys
+    import types
+
+    captured = {}
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    module = types.ModuleType("openai")
+    module.OpenAI = FakeOpenAI
+    monkeypatch.setitem(sys.modules, "openai", module)
+
+    OpenAIAdapter(
+        "deepseek-flash",
+        api_key="secret",
+        base_url="https://api.deepseek.com",
+    )
+    assert captured == {
+        "api_key": "secret",
+        "base_url": "https://api.deepseek.com",
+    }
+
+
+def test_anthropic_adapter_passes_auth_token_for_compatible_endpoint(monkeypatch):
+    import sys
+    import types
+
+    captured = {}
+
+    class FakeAnthropic:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    module = types.ModuleType("anthropic")
+    module.Anthropic = FakeAnthropic
+    monkeypatch.setitem(sys.modules, "anthropic", module)
+
+    AnthropicAdapter(
+        "deepseek-flash",
+        auth_token="secret",
+        base_url="https://api.deepseek.com/anthropic",
+    )
+    assert captured == {
+        "auth_token": "secret",
+        "base_url": "https://api.deepseek.com/anthropic",
+    }
+
+
+def test_anthropic_adapter_rejects_two_credentials():
+    with pytest.raises(ValueError, match="not both"):
+        AnthropicAdapter("claude-test", api_key="a", auth_token="b")

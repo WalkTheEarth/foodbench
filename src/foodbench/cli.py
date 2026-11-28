@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from importlib import import_module
 from pathlib import Path
 
@@ -13,23 +14,46 @@ from .loader import DEFAULT_DATA_DIR, load_items
 from .scoring import PILLAR_WEIGHTS
 
 
-def load_adapter(spec: str) -> ModelAdapter:
+def _read_env(name: str | None) -> str | None:
+    if not name:
+        return None
+    value = os.getenv(name)
+    if not value:
+        raise ValueError(f"environment variable {name} is not set")
+    return value
+
+
+def load_adapter(
+    spec: str,
+    *,
+    base_url: str | None = None,
+    api_key: str | None = None,
+    auth_token: str | None = None,
+) -> ModelAdapter:
     if spec == "mock":
         return MockAdapter()
     if spec.startswith("openai:"):
         model = spec.split(":", 1)[1].strip()
         if not model:
             raise ValueError("use --model openai:<model>")
-        return OpenAIAdapter(model)
+        if auth_token:
+            raise ValueError(
+                "--auth-token-env is only valid with the Anthropic API style"
+            )
+        return OpenAIAdapter(model, base_url=base_url, api_key=api_key)
     if spec.startswith("anthropic:"):
         model = spec.split(":", 1)[1].strip()
         if not model:
             raise ValueError("use --model anthropic:<model>")
-        return AnthropicAdapter(model)
+        if api_key and auth_token:
+            raise ValueError("use only one of --api-key-env and --auth-token-env")
+        return AnthropicAdapter(
+            model, base_url=base_url, api_key=api_key, auth_token=auth_token
+        )
     if ":" not in spec:
         raise ValueError(
-            f"unknown model {spec!r}; use 'mock', openai:<model>, "
-            "anthropic:<model>, or module:factory"
+            f"unknown model {spec!r}; use 'mock', --api-style with --model, "
+            "openai:<model>, anthropic:<model>, or module:factory"
         )
     module_name, attr = spec.split(":", 1)
     target = getattr(import_module(module_name), attr)
@@ -37,6 +61,46 @@ def load_adapter(spec: str) -> ModelAdapter:
     if not isinstance(adapter, ModelAdapter):
         raise TypeError(f"{spec} did not produce a ModelAdapter")
     return adapter
+
+
+def build_adapter(
+    *,
+    style: str | None,
+    model: str | None,
+    base_url: str | None,
+    api_key_env: str | None,
+    auth_token_env: str | None,
+) -> ModelAdapter:
+    if style == "openai" and auth_token_env:
+        raise ValueError("--auth-token-env is only valid with --api-style anthropic")
+    if style == "anthropic" and api_key_env and auth_token_env:
+        raise ValueError("use only one of --api-key-env and --auth-token-env")
+    if style and not model:
+        raise ValueError("--api-style requires --model <model-name>")
+    if style and model:
+        prefix, sep, rest = model.partition(":")
+        if sep and rest and prefix in ("openai", "anthropic"):
+            if prefix != style:
+                raise ValueError(
+                    f"--model prefix {prefix}: conflicts with --api-style {style}"
+                )
+            model = rest
+
+    api_key = _read_env(api_key_env)
+    auth_token = _read_env(auth_token_env)
+    if style:
+        return load_adapter(
+            f"{style}:{model}",
+            base_url=base_url,
+            api_key=api_key,
+            auth_token=auth_token,
+        )
+    return load_adapter(
+        model or "mock",
+        base_url=base_url,
+        api_key=api_key,
+        auth_token=auth_token,
+    )
 
 
 def _print_summary(results: dict) -> None:
@@ -70,8 +134,34 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="run a model against the benchmark")
     run.add_argument(
         "--model",
-        default="mock",
-        help="'mock', openai:<model>, anthropic:<model>, or module:factory",
+        default=None,
+        help=(
+            "'mock' (offline; default), a model name when --api-style is set, "
+            "openai:<model>, anthropic:<model>, or module:factory"
+        ),
+    )
+    run.add_argument(
+        "--api-style",
+        choices=["openai", "anthropic"],
+        default=None,
+        help="wire format: OpenAI Chat Completions or Anthropic Messages",
+    )
+    run.add_argument(
+        "--base-url",
+        default=None,
+        help="endpoint base URL, e.g. https://api.deepseek.com",
+    )
+    run.add_argument(
+        "--api-key-env",
+        default=None,
+        metavar="VAR",
+        help="environment variable holding the key; default OPENAI_API_KEY/ANTHROPIC_API_KEY",
+    )
+    run.add_argument(
+        "--auth-token-env",
+        default=None,
+        metavar="VAR",
+        help="Anthropic style only: env var holding a Bearer token (e.g. DeepSeek)",
     )
     run.add_argument(
         "--pillar",
@@ -109,10 +199,21 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("--limit must be at least 1")
             items = items[: args.limit]
         try:
-            adapter = load_adapter(args.model)
+            adapter = build_adapter(
+                style=args.api_style,
+                model=args.model,
+                base_url=args.base_url,
+                api_key_env=args.api_key_env,
+                auth_token_env=args.auth_token_env,
+            )
         except Exception as exc:  # missing extra, missing key, bad module, ...
-            parser.error(f"could not initialize model {args.model!r}: {exc}")
-        results = run_benchmark(items, adapter, model=args.model)
+            parser.error(f"could not initialize model: {exc}")
+        label = (
+            f"{args.api_style}:{args.model}"
+            if args.api_style
+            else (args.model or "mock")
+        )
+        results = run_benchmark(items, adapter, model=label)
         args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         _print_summary(results)
         print(f"\nresults written to {args.output}")
