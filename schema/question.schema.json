@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foodbench.local/schema/question.schema.json",
+  "title": "FoodBench question item",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "pillar",
+    "format",
+    "question",
+    "options",
+    "answer",
+    "source",
+    "misconception_tested",
+    "culturally_variable",
+    "needs_review"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(SAF|TEC|DEV|CRE)-[0-9]{3}$"
+    },
+    "pillar": {
+      "enum": ["safety", "technique", "product_dev", "creativity"]
+    },
+    "format": {
+      "enum": ["mcq", "numeric", "ordering", "diagnosis", "constraint"]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "answer": {
+      "anyOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "number"},
+        {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 0},
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        {"type": "null"}
+      ]
+    },
+    "tolerance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "plus_minus"],
+      "properties": {
+        "unit": {"type": "string", "minLength": 1},
+        "plus_minus": {"type": "number", "minimum": 0}
+      }
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "https?://"
+    },
+    "distractor_rationale": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "misconception_tested": {
+      "type": "string",
+      "minLength": 1
+    },
+    "culturally_variable": {"type": "boolean"},
+    "needs_review": {"type": "boolean"},
+    "weight": {"type": "number", "exclusiveMinimum": 0}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"format": {"enum": ["mcq", "ordering"]}}, "required": ["format"]},
+      "then": {"properties": {"options": {"minItems": 2}}}
+    },
+    {
+      "if": {"properties": {"format": {"enum": ["numeric", "diagnosis", "constraint"]}}, "required": ["format"]},
+      "then": {"properties": {"options": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"format": {"const": "mcq"}}, "required": ["format"]},
+      "then": {
+        "required": ["distractor_rationale"],
+        "properties": {"answer": {"type": ["string", "null"]}}
+      }
+    },
+    {
+      "if": {"properties": {"format": {"const": "ordering"}}, "required": ["format"]},
+      "then": {"properties": {"answer": {"type": ["array", "null"]}}}
+    },
+    {
+      "if": {"properties": {"format": {"enum": ["numeric", "constraint"]}}, "required": ["format"]},
+      "then": {
+        "required": ["tolerance"],
+        "properties": {"answer": {"type": ["number", "null"]}}
+      }
+    },
+    {
+      "if": {"properties": {"format": {"const": "diagnosis"}}, "required": ["format"]},
+      "then": {"properties": {"answer": {"type": ["string", "null"]}}}
+    },
+    {
+      "if": {"properties": {"needs_review": {"const": false}}, "required": ["needs_review"]},
+      "then": {"properties": {"answer": {"not": {"type": "null"}}}}
+    },
+    {
+      "if": {"properties": {"needs_review": {"const": true}}, "required": ["needs_review"]},
+      "then": {"properties": {"answer": {"type": "null"}}}
+    }
+  ]
+}

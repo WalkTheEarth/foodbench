@@ -1,0 +1,99 @@
+# FoodBench
+
+FoodBench is a small, sourced benchmark for evaluating an LLM's food knowledge across
+three pillars: food safety, practical cookery, and product development. A fourth,
+clearly lower-weight creativity pillar is included separately and flagged as
+subjective.
+
+Ground truth is cited, not invented. Every item carries a source URL; food-safety
+numerics are taken from the FDA Food Code 2022 or other named regulatory sources.
+See `docs/SOURCES.md` for the item-by-item provenance table and `docs/METHODOLOGY.md`
+for weighting, scope, and limitations.
+
+## Quick start
+
+```bash
+uv sync --extra dev
+uv run foodbench validate
+uv run foodbench run --model mock
+uv run pytest
+```
+
+Without uv, use Python 3.11+:
+
+```bash
+python -m pip install -e '.[dev]'
+foodbench validate
+foodbench run --model mock --pillar safety
+pytest
+```
+
+`--model mock` runs offline and returns a fixed answer, so it is a plumbing test,
+not a meaningful score. To plug in a model, implement `foodbench.harness.ModelAdapter`:
+
+```python
+from foodbench.harness import ModelAdapter
+
+class MyAdapter(ModelAdapter):
+    def generate(self, prompt: str) -> str:
+        return my_model(prompt)  # must return a JSON object with an "answer" key
+```
+
+Then pass `--model my_module:MyAdapter` (the factory is called with no arguments).
+
+## Layout
+
+```
+schema/question.schema.json   JSON Schema for every item
+data/safety.jsonl             20 items
+data/technique.jsonl          15 items
+data/product_dev.jsonl        10 items
+data/creativity.jsonl          5 items (low weight, flagged)
+src/foodbench/loader.py       load + schema/semantic validation
+src/foodbench/harness.py      adapters, prompt building, defensive parsing
+src/foodbench/scoring.py      weights, per-format scoring, per-pillar aggregation
+src/foodbench/cli.py          foodbench run / validate
+docs/SOURCES.md               item_id -> citation + URL
+docs/METHODOLOGY.md           weighting, scoring rules, scope, bias
+```
+
+## Add an item
+
+1. Add a JSON object on one line in the matching `data/*.jsonl` file.
+2. Follow `schema/question.schema.json` and the ID prefix rule:
+   `SAF-###`, `TEC-###`, `DEV-###`, `CRE-###`.
+3. For `mcq`, fill `distractor_rationale` for **every wrong option** with the
+   real misconception that makes it tempting. The loader rejects mismatches.
+4. For `numeric`/`constraint`, provide `tolerance` with a unit and `plus_minus`.
+5. Cite a real source with a URL. If you cannot verify a value, set
+   `needs_review: true` and `answer: null`; the harness skips it.
+6. Run `foodbench validate` and `pytest`.
+
+## Three-pillar rationale
+
+- **Safety** (highest weight): time/temperature, cooling, pH/aw, allergens, HACCP.
+  Errors here can make someone ill; the questions are scoped to the FDA Food Code
+  food-service framework.
+- **Technique**: causal explanations of browning, emulsions, gluten, resting,
+  knife cuts, and mother sauces. This tests procedural understanding, not taste.
+- **Product development**: scaling, nutrition arithmetic, cost/yield, and
+  reformulation under constraints. This is where food knowledge becomes an
+  engineering problem.
+- **Creativity** (lowest weight, flagged): plating, texture, flavor balance.
+  These items are scoped to a Western professional rubric and are not objective
+  measures of taste.
+
+## Contamination warning
+
+Recipe sites and social media routinely repeat food-safety myths (for example,
+"searing seals in juices" or "alcohol cooks off completely"). Do not source
+food-safety values from recipe content. Use the primary sources named in
+`docs/SOURCES.md`; the benchmark's value depends on that discipline.
+
+## Limits
+
+FoodBench measures declarative and procedural knowledge. It does not measure
+taste, smell, motor skill, or real kitchen performance. US FDA Food Code answers
+are not universal: Canada, the EU, FSANZ, and other jurisdictions differ. Items
+that depend on a jurisdiction or a cultural canon are marked
+`culturally_variable: true`.
