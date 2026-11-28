@@ -78,6 +78,9 @@ def test_seed_items_validate_with_expected_counts():
     assert len(items) == 50
     assert counts == {"safety": 20, "technique": 15, "product_dev": 10, "creativity": 5}
     assert sum(item["needs_review"] for item in items) == 0
+    assert all(
+        item["culturally_variable"] for item in items if item["pillar"] == "creativity"
+    )
     assert sum(item["format"] == "diagnosis" for item in items) >= 3
     assert sum(
         item["format"] == "constraint" and item["pillar"] == "product_dev"

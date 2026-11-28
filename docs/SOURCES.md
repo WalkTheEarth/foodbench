@@ -82,10 +82,10 @@ food-service guidance; that difference is intentional in several distractors.
 
 | Item | Citation and locator | URL |
 |---|---|---|
-| CRE-001 | The Culinary Institute of America, *Technique of the Quarter: Enhancing Food Presentation* | https://www.ciachef.edu/wp-content/uploads/2024/07/enhancing-food-presentation.pdf |
+| CRE-001 | The Culinary Institute of America, *Technique of the Quarter: Enhancing Food Presentation*; LibreTexts, *Design Principles for Plating Food* (white space, focal point) | https://www.ciachef.edu/wp-content/uploads/2024/07/enhancing-food-presentation.pdf ; https://workforce.libretexts.org/@api/deki/pages/21169/pdf/2.5%253A%2bDesign%2bPrinciples%2bfor%2bPlating%2bFood.pdf |
 | CRE-002 | Gisslen, *Professional Cooking*, 9th ed., Ch. 6, pp. 127–129 (acid cuts richness; flavor balance) | https://resources.escoffier.edu/textbooks/gisslen/professional_cooking.pdf |
 | CRE-003 | CIA, *Enhancing Food Presentation* (texture); Gisslen, Ch. 6, p. 127 (mouthfeel) | https://www.ciachef.edu/wp-content/uploads/2024/07/enhancing-food-presentation.pdf ; https://resources.escoffier.edu/textbooks/gisslen/professional_cooking.pdf |
-| CRE-004 | CIA, *Enhancing Food Presentation* (focal point, negative space); Gisslen, Ch. 6, p. 129 | https://www.ciachef.edu/wp-content/uploads/2024/07/enhancing-food-presentation.pdf ; https://resources.escoffier.edu/textbooks/gisslen/professional_cooking.pdf |
+| CRE-004 | CIA, *Enhancing Food Presentation* (focal point); Gisslen, Ch. 6, p. 129 (too many components); LibreTexts, *Design Principles for Plating Food* (white space, focal point) | https://www.ciachef.edu/wp-content/uploads/2024/07/enhancing-food-presentation.pdf ; https://resources.escoffier.edu/textbooks/gisslen/professional_cooking.pdf ; https://workforce.libretexts.org/@api/deki/pages/21169/pdf/2.5%253A%2bDesign%2bPrinciples%2bfor%2bPlating%2bFood.pdf |
 | CRE-005 | Gisslen, *Professional Cooking*, 9th ed., Ch. 6, p. 128 (classic flavoring combinations) | https://resources.escoffier.edu/textbooks/gisslen/professional_cooking.pdf |
 
 ## Notes on specific sources
