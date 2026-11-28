@@ -180,20 +180,22 @@ foodbench run --model mock --limit 3 --output /tmp/results.json
 pytest
 ```
 
-`--model mock` is an offline plumbing check. For a real model, use the built-in
-OpenAI or Anthropic adapter (see `docs/RUNNING.md`):
+`--model mock` is an offline plumbing check. For a real model, choose the wire
+format independently of the provider (see `docs/RUNNING.md`):
 
 ```bash
 uv sync --extra openai
 export OPENAI_API_KEY="sk-..."
-foodbench run --model openai:gpt-4.1-mini --pillar safety --limit 3
+foodbench run --api-style openai --model gpt-4.1-mini --pillar safety --limit 3
 
 uv sync --extra anthropic
 export ANTHROPIC_API_KEY="sk-ant-..."
-foodbench run --model anthropic:claude-opus-5-5 --pillar safety --limit 3
+foodbench run --api-style anthropic --model claude-opus-5-5 --pillar safety --limit 3
 ```
 
-Any other model can implement
+`--base-url`, `--api-key-env`, and `--auth-token-env` point either style at a
+compatible endpoint, such as DeepSeek's OpenAI-compatible or
+Anthropic-compatible API. Any other model can implement
 `foodbench.harness.ModelAdapter.generate(prompt) -> str` and be passed as
 `--model your_module:YourAdapter`. The harness builds a zero-shot prompt with the
 question, lettered options, and a required JSON shape; it does not include the

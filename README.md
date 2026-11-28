@@ -45,25 +45,42 @@ class MyAdapter(ModelAdapter):
 
 Then pass `--model my_module:MyAdapter` (the factory is called with no arguments).
 
-### Live OpenAI and Anthropic runs
+### Live runs: pick the API style, not the vendor
 
-Built-in adapters cover the two common endpoint styles: OpenAI **Chat
-Completions** and Anthropic **Messages**.
+`--api-style openai` sends OpenAI **Chat Completions**; `--api-style anthropic`
+sends Anthropic **Messages**. The base URL, model, and key are independent, so
+either style can point at another compatible provider. DeepSeek, for example,
+offers both:
 
 ```bash
 uv sync --extra openai
-export OPENAI_API_KEY="sk-..."
-uv run foodbench run --model openai:gpt-4.1-mini --pillar safety --limit 3
+export DEEPSEEK_API_KEY="..."
+uv run foodbench run --api-style openai \
+  --base-url https://api.deepseek.com \
+  --model deepseek-flash \
+  --api-key-env DEEPSEEK_API_KEY \
+  --pillar safety --limit 1
 
 uv sync --extra anthropic
-export ANTHROPIC_API_KEY="sk-ant-..."
-uv run foodbench run --model anthropic:claude-opus-5-5 --pillar safety --limit 3
+uv run foodbench run --api-style anthropic \
+  --base-url https://api.deepseek.com/anthropic \
+  --model deepseek-flash \
+  --auth-token-env DEEPSEEK_API_KEY \
+  --pillar safety --limit 1
 ```
 
-`--limit 3` is a cheap smoke test; omit it for all 50 items. `OPENAI_BASE_URL`
-and `ANTHROPIC_BASE_URL` work for compatible gateways and local servers. See
-[`docs/RUNNING.md`](docs/RUNNING.md) for full commands, cost controls, and result
-inspection.
+Official-provider defaults work too:
+
+```bash
+uv run foodbench run --api-style openai --model gpt-4.1-mini
+uv run foodbench run --api-style anthropic --model claude-opus-5-5
+```
+
+`--limit 1` is a cheap smoke test; omit it for all 50 items. The older
+`--model openai:<model>` / `--model anthropic:<model>` shortcuts still work with
+the standard base-URL/key environment variables. See
+[`docs/RUNNING.md`](docs/RUNNING.md) for full commands, compatible gateways,
+cost controls, and result inspection.
 
 ## Layout
 

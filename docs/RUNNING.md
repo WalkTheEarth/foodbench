@@ -17,93 +17,130 @@ uv run foodbench run --model mock --limit 3 --output /tmp/foodbench-mock.json
 result. `--limit 3` runs three items, which is also the right shape for a live
 smoke test.
 
-## 2. Live smoke test
+## 2. Live smoke test: choose the API style, not the vendor
 
-Use one pillar and a small limit first. A one-item or three-item run costs very
-little and proves the key, model name, and response parsing before a full run.
-For the absolute minimum, use `--limit 1`.
+`--api-style` selects the **wire format**:
 
-### OpenAI
+- `--api-style openai` sends OpenAI Chat Completions (`POST /v1/chat/completions`).
+- `--api-style anthropic` sends Anthropic Messages (`POST /v1/messages`).
+
+The base URL, model ID, and key are independent of that choice. You can point
+either adapter at any compatible provider.
+
+Start with one pillar and `--limit 1`; remove both for a full 50-item run.
+
+### OpenAI style with OpenAI
 
 ```bash
 uv sync --extra openai
 export OPENAI_API_KEY="sk-..."
 uv run foodbench run \
-  --model openai:gpt-4.1-mini \
-  --pillar safety \
-  --limit 3 \
+  --api-style openai \
+  --model gpt-4.1-mini \
+  --pillar safety --limit 1 \
   --output results-openai.json
 ```
 
-Full run:
+`gpt-4.1-mini` is an example; use any Chat Completions model your key can access.
+With no `--base-url`, the adapter uses `OPENAI_BASE_URL` if set, otherwise the
+OpenAI default. With no `--api-key-env`, it reads `OPENAI_API_KEY`.
+
+### OpenAI style with DeepSeek
+
+DeepSeek exposes an OpenAI-compatible endpoint at `https://api.deepseek.com`.
+The same adapter works; only the base URL and key env var change.
 
 ```bash
-uv run foodbench run --model openai:gpt-4.1-mini --output results-openai.json
+uv sync --extra openai
+export DEEPSEEK_API_KEY="..."
+uv run foodbench run \
+  --api-style openai \
+  --base-url https://api.deepseek.com \
+  --model deepseek-flash \
+  --api-key-env DEEPSEEK_API_KEY \
+  --pillar safety --limit 1 \
+  --output results-deepseek-openai.json
 ```
 
-The OpenAI adapter uses the **Chat Completions** shape
-(`POST /v1/chat/completions`). `gpt-4.1-mini` is an example; use any
-Chat Completions model your key can access. The adapter does not send a
-temperature, so provider defaults apply.
+DeepSeek's current docs list `deepseek-flash` and `deepseek-v4-pro`; model names
+change, so check the DeepSeek docs/dashboard if one 404s. Their quick start:
+<https://api-docs.deepseek.com/quick_start/your_first_api_call>.
 
-### Anthropic
+### Anthropic style with Anthropic
 
 ```bash
 uv sync --extra anthropic
 export ANTHROPIC_API_KEY="sk-ant-..."
 uv run foodbench run \
-  --model anthropic:claude-opus-5-5 \
-  --pillar safety \
-  --limit 3 \
+  --api-style anthropic \
+  --model claude-opus-5-5 \
+  --pillar safety --limit 1 \
   --output results-anthropic.json
 ```
 
-Full run:
+With no `--base-url`, the adapter uses `ANTHROPIC_BASE_URL` if set, otherwise the
+Anthropic default. With no `--api-key-env` and no `--auth-token-env`, the SDK
+uses its normal credential chain (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or
+an `ant auth login` profile). The adapter sends `max_tokens=16000` and no
+sampling parameters; current Anthropic models reject `temperature`/`top_p`/`top_k`.
+
+### Anthropic style with DeepSeek
+
+DeepSeek also exposes an Anthropic-compatible endpoint at
+`https://api.deepseek.com/anthropic`. Its documented auth flow is a Bearer token
+in `ANTHROPIC_AUTH_TOKEN`, so use `--auth-token-env`:
 
 ```bash
-uv run foodbench run --model anthropic:claude-opus-5-5 --output results-anthropic.json
+uv sync --extra anthropic
+export DEEPSEEK_API_KEY="..."
+uv run foodbench run \
+  --api-style anthropic \
+  --base-url https://api.deepseek.com/anthropic \
+  --model deepseek-flash \
+  --auth-token-env DEEPSEEK_API_KEY \
+  --pillar safety --limit 1 \
+  --output results-deepseek-anthropic.json
 ```
 
-The Anthropic adapter uses the **Messages** shape (`POST /v1/messages`). It sends
-`max_tokens=16000` and no sampling parameters; current Claude models reject
-`temperature`/`top_p`/`top_k`. If you use `ant auth login` instead of
-`ANTHROPIC_API_KEY`, the zero-argument Anthropic client can pick up that profile;
-the env var is the simplest path.
+`--api-key-env` (x-api-key) and `--auth-token-env` (Authorization: Bearer) are
+alternatives; use one. DeepSeek's Claude Code integration docs:
+<https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code>.
 
-### Both extras
+### Both SDKs installed
 
 ```bash
 uv sync --extra all --extra dev
 ```
 
-`--extra all` alone omits pytest; add `--extra dev` when you also want to run the
-test suite.
+`--extra all` alone omits pytest; add `--extra dev` when you also run the test
+suite.
 
-## 3. Compatible endpoint styles
+### Other compatible servers and gateways
 
-Both adapters read the standard base-URL environment variables, so the same code
-works against compatible servers and gateways.
-
-OpenAI-compatible (vLLM, Ollama, LiteLLM, a proxy, etc.):
+Any OpenAI-compatible server can use `--api-style openai`:
 
 ```bash
-export OPENAI_BASE_URL="http://localhost:8000/v1"
-export OPENAI_API_KEY="dummy"          # local servers often accept any string
-uv run foodbench run --model openai:my-local-model --limit 3
+export MY_LOCAL_KEY="dummy"          # local servers often accept any string
+uv run foodbench run \
+  --api-style openai \
+  --base-url http://localhost:8000/v1 \
+  --model my-local-model \
+  --api-key-env MY_LOCAL_KEY \
+  --limit 3
 ```
 
-Anthropic-compatible:
+Any Anthropic-compatible gateway can use `--api-style anthropic` with
+`--base-url` plus either `--api-key-env` or `--auth-token-env`.
 
-```bash
-export ANTHROPIC_BASE_URL="https://your-gateway.example.com"
-export ANTHROPIC_API_KEY="..."
-uv run foodbench run --model anthropic:claude-opus-5-5 --limit 3
-```
+The environment-variable shortcuts still work: `--model openai:<model>` and
+`--model anthropic:<model>` use `OPENAI_BASE_URL`/`OPENAI_API_KEY` and
+`ANTHROPIC_BASE_URL`/`ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`). The
+`openai:`/`anthropic:` prefix names the wire format, not the company.
 
 The model still has to follow the prompt's JSON-only instruction. Local models
 that ignore it will show up in `parse_errors` rather than crashing the run.
 
-## 4. Reading a result
+## 3. Reading a result
 
 Every run writes JSON and prints a summary table. The important fields:
 
@@ -134,7 +171,7 @@ jq '.misconception_report[:5]' results-openai.json
 jq '.parse_errors' results-openai.json
 ```
 
-## 5. Custom adapter
+## 4. Custom adapter
 
 Any model can be plugged in through the existing interface:
 
@@ -150,10 +187,11 @@ class MyAdapter(ModelAdapter):
 uv run foodbench run --model my_module:MyAdapter --limit 3
 ```
 
-`--model` accepts `mock`, `openai:<model>`, `anthropic:<model>`, or
-`module:factory`.
+`--model` accepts `mock`, a model name with `--api-style`, a
+`module:factory`, or the compatibility shortcuts `openai:<model>` and
+`anthropic:<model>`.
 
-## 6. Cost and key hygiene
+## 5. Cost and key hygiene
 
 - Use `--pillar safety --limit 1` for the first real call.
 - A full run is 50 short prompts; use `--pillar` to reduce the bill.
@@ -162,7 +200,7 @@ uv run foodbench run --model my_module:MyAdapter --limit 3
   load `.env` automatically, so export the variables in your shell.
 - Do not paste keys into a commit, issue, or result JSON.
 
-## 7. Reproducibility
+## 6. Reproducibility
 
 The adapters do not set temperature or top-p. OpenAI uses its API default;
 current Anthropic models reject those parameters. That means repeated live runs
