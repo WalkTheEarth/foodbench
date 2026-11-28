@@ -66,3 +66,20 @@ def test_required_fields(mcq_item, field):
     item = copy.deepcopy(mcq_item)
     del item[field]
     assert not VALIDATOR.is_valid(item)
+
+
+def test_seed_items_validate_with_expected_counts():
+    from foodbench.loader import load_items
+
+    items = load_items()
+    counts = {}
+    for item in items:
+        counts[item["pillar"]] = counts.get(item["pillar"], 0) + 1
+    assert len(items) == 50
+    assert counts == {"safety": 20, "technique": 15, "product_dev": 10, "creativity": 5}
+    assert sum(item["needs_review"] for item in items) == 0
+    assert sum(item["format"] == "diagnosis" for item in items) >= 3
+    assert sum(
+        item["format"] == "constraint" and item["pillar"] == "product_dev"
+        for item in items
+    ) >= 2

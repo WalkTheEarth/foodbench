@@ -10,6 +10,10 @@ numerics are taken from the FDA Food Code 2022 or other named regulatory sources
 See `docs/SOURCES.md` for the item-by-item provenance table and `docs/METHODOLOGY.md`
 for weighting, scope, and limitations.
 
+Seed bank: **50 items** — safety 20, technique 15, product development 10,
+creativity 5. All 50 currently have `needs_review: false`; the harness reports and
+skips any item that does not.
+
 ## Quick start
 
 ```bash
@@ -57,6 +61,23 @@ docs/SOURCES.md               item_id -> citation + URL
 docs/METHODOLOGY.md           weighting, scoring rules, scope, bias
 ```
 
+## Results
+
+`foodbench run` writes a JSON report with:
+
+- `per_pillar`: item count, unweighted accuracy, and exact-match count for each
+  pillar. Read these before the aggregate.
+- `aggregate`: weighted accuracy using the weights in `src/foodbench/scoring.py`.
+- `items`: per-item score, weight, parsed answer, selected option, and matched
+  misconception (if any).
+- `parse_errors`: unparseable model responses; these score 0 and never crash a run.
+- `misconception_report`: the wrong MCQ options a model selected, with the
+  distractor rationale each selection confirms.
+
+A single score hides the interesting failure: a model can be fluent in technique
+and still miss food-safety numerics. Per-pillar reporting and the misconception
+report are the point; the aggregate is a secondary summary.
+
 ## Add an item
 
 1. Add a JSON object on one line in the matching `data/*.jsonl` file.
@@ -69,7 +90,7 @@ docs/METHODOLOGY.md           weighting, scoring rules, scope, bias
    `needs_review: true` and `answer: null`; the harness skips it.
 6. Run `foodbench validate` and `pytest`.
 
-## Three-pillar rationale
+## Pillar rationale
 
 - **Safety** (highest weight): time/temperature, cooling, pH/aw, allergens, HACCP.
   Errors here can make someone ill; the questions are scoped to the FDA Food Code

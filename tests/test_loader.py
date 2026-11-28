@@ -87,3 +87,11 @@ def test_invalid_json_reports_line_number(tmp_path):
     (tmp_path / DATA_FILES["safety"]).write_text("{not json}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="safety.jsonl:1"):
         load_items(tmp_path, pillars=["safety"], schema_path=SCHEMA_PATH)
+
+
+def test_seed_default_weights_rank_safety_above_creativity():
+    items = {item["id"]: item for item in load_items()}
+    assert items["SAF-001"]["weight"] == 1.0
+    assert items["DEV-001"]["weight"] == 0.8
+    assert items["TEC-001"]["weight"] == 0.7
+    assert items["CRE-001"]["weight"] == 0.4

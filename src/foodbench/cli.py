@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         _print_summary(results)
         print(f"\nresults written to {args.output}")
         return 0
-    except (FileNotFoundError, ValueError, TypeError) as exc:
+    except (FileNotFoundError, ValueError, TypeError, ImportError, AttributeError) as exc:
         parser.error(str(exc))
         return 2
 
