@@ -74,7 +74,11 @@
     },
     "culturally_variable": {"type": "boolean"},
     "needs_review": {"type": "boolean"},
-    "weight": {"type": "number", "exclusiveMinimum": 0}
+    "weight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Optional per-item override; defaults to scoring.PILLAR_WEIGHTS[pillar]."
+    }
   },
   "allOf": [
     {
