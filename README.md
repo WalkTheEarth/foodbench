@@ -19,7 +19,7 @@ skips any item that does not.
 ```bash
 uv sync --extra dev
 uv run foodbench validate
-uv run foodbench run --model mock
+uv run foodbench run --model mock --limit 3
 uv run pytest
 ```
 
@@ -45,6 +45,26 @@ class MyAdapter(ModelAdapter):
 
 Then pass `--model my_module:MyAdapter` (the factory is called with no arguments).
 
+### Live OpenAI and Anthropic runs
+
+Built-in adapters cover the two common endpoint styles: OpenAI **Chat
+Completions** and Anthropic **Messages**.
+
+```bash
+uv sync --extra openai
+export OPENAI_API_KEY="sk-..."
+uv run foodbench run --model openai:gpt-4.1-mini --pillar safety --limit 3
+
+uv sync --extra anthropic
+export ANTHROPIC_API_KEY="sk-ant-..."
+uv run foodbench run --model anthropic:claude-opus-5-5 --pillar safety --limit 3
+```
+
+`--limit 3` is a cheap smoke test; omit it for all 50 items. `OPENAI_BASE_URL`
+and `ANTHROPIC_BASE_URL` work for compatible gateways and local servers. See
+[`docs/RUNNING.md`](docs/RUNNING.md) for full commands, cost controls, and result
+inspection.
+
 ## Layout
 
 ```
@@ -54,11 +74,14 @@ data/technique.jsonl          15 items
 data/product_dev.jsonl        10 items
 data/creativity.jsonl          5 items (low weight, flagged)
 src/foodbench/loader.py       load + schema/semantic validation
-src/foodbench/harness.py      adapters, prompt building, defensive parsing
+src/foodbench/harness.py      adapter interface, prompt building, parsing
+src/foodbench/adapters.py     OpenAI Chat Completions + Anthropic Messages
 src/foodbench/scoring.py      weights, per-format scoring, per-pillar aggregation
 src/foodbench/cli.py          foodbench run / validate
 docs/SOURCES.md               item_id -> citation + URL
 docs/METHODOLOGY.md           weighting, scoring rules, scope, bias
+docs/RUNNING.md               offline, live, and compatible-endpoint cookbook
+.env.example                  empty key placeholders (FoodBench reads env vars)
 ```
 
 ## Results

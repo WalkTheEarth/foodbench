@@ -176,12 +176,27 @@ primary sources in `docs/SOURCES.md`; do not add safety items from recipe conten
 ```bash
 uv sync --extra dev
 foodbench validate
-foodbench run --model mock --output results.json
+foodbench run --model mock --limit 3 --output /tmp/results.json
 pytest
 ```
 
-`--model mock` is an offline plumbing check. For a real model, implement
-`foodbench.harness.ModelAdapter.generate(prompt) -> str` and pass
+`--model mock` is an offline plumbing check. For a real model, use the built-in
+OpenAI or Anthropic adapter (see `docs/RUNNING.md`):
+
+```bash
+uv sync --extra openai
+export OPENAI_API_KEY="sk-..."
+foodbench run --model openai:gpt-4.1-mini --pillar safety --limit 3
+
+uv sync --extra anthropic
+export ANTHROPIC_API_KEY="sk-ant-..."
+foodbench run --model anthropic:claude-opus-5-5 --pillar safety --limit 3
+```
+
+Any other model can implement
+`foodbench.harness.ModelAdapter.generate(prompt) -> str` and be passed as
 `--model your_module:YourAdapter`. The harness builds a zero-shot prompt with the
 question, lettered options, and a required JSON shape; it does not include the
-source citation, answer, or distractor rationale.
+source citation, answer, or distractor rationale. The live adapters do not set
+sampling parameters: OpenAI uses its API default, and current Anthropic models
+reject `temperature`/`top_p`/`top_k`. Repeated runs can therefore vary.
