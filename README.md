@@ -115,6 +115,8 @@ food-safety values from recipe content. Use the primary sources named in
 
 FoodBench measures declarative and procedural knowledge. It does not measure
 taste, smell, motor skill, or real kitchen performance. US FDA Food Code answers
-are not universal: Canada, the EU, FSANZ, and other jurisdictions differ. Items
-that depend on a jurisdiction or a cultural canon are marked
-`culturally_variable: true`.
+are not universal: Canada, the EU, FSANZ, and other jurisdictions differ. Food
+Code questions state their jurisdiction explicitly; items whose answer depends
+on a culinary canon or a jurisdiction-varying list (for example, allergens or
+knife cuts) are marked `culturally_variable: true`, and creativity items are both
+flagged and down-weighted.

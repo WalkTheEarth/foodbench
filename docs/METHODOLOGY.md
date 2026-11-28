@@ -114,12 +114,13 @@ This matters:
   explicitly.
 - Canada, the EU, FSANZ, and other jurisdictions have their own codes. A model
   answer that is correct in one jurisdiction may be wrong in another. Questions
-  state "Under the FDA Food Code" when the answer is jurisdiction-bound.
+  state "Under the FDA Food Code" when the answer is jurisdiction-bound, so the
+  scope is explicit rather than hidden.
 - Cookery items are scoped to **Western professional-kitchen standards**. Knife
   cut dimensions differ (for example, Canadian cuts), and mother-sauce lists vary
   (espagnole vs demi-glace). Items that depend on this canon are marked
-  `culturally_variable: true`, including TEC-012, SAF-013, and CRE-001 through
-  CRE-005.
+  `culturally_variable: true`, including TEC-006, TEC-012, SAF-013, and CRE-001
+  through CRE-005.
 - Allergen lists are jurisdictional: the FDA recognizes nine major allergens; the
   EU regulates fourteen. SAF-013 is flagged `culturally_variable: true`.
 
